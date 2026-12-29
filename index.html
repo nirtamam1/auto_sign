@@ -251,8 +251,17 @@ function drawTemplates(){
 }
 async function startAdmin(){
   if (!adminKey) return show('login');
-  try { const r = await admin('list'); docs = r.docs; templates = r.templates; serverVersion = r.version || 1; drawDocs(); drawTemplates(); show('admin'); }
+  try { const r = await admin('list'); docs = r.docs; templates = r.templates; serverVersion = r.version || 1; drawDocs(); drawTemplates(); show('admin'); takeDraft(); }
   catch (err) { if (err.code === 'key') { adminKey = ''; store.set('signKey',''); } show('login'); fail('loginErr', err.message); }
+}
+// A document prepared in another tool on this site, such as a meeting summary
+function takeDraft(){
+  let d; try { d = JSON.parse(store.get('signDraft')); } catch { return; }
+  store.set('signDraft', '');
+  if (!d || Date.now() - d.at > 36e5) return;
+  tab('text'); $('title').value = d.title; $('body').value = d.body;
+  const f = $('signers').firstChild; for (const [k, v] of [['name', d.name], ['tel', d.phone], ['email', d.email]]) f.querySelector(`[name=${k}]`).value = v;
+  syncSigners(); toast('המסמך מוכן. בדוק אותו ולחץ "יצירת המסמך".');
 }
 $('loginForm').onsubmit = e => { e.preventDefault(); fail('loginErr',''); adminKey = $('key').value.trim(); $('key').value = ''; store.set('signKey', adminKey); show('loading'); startAdmin(); };
 $('logout').onclick = () => { adminKey = ''; store.set('signKey',''); show('login'); };

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>חתימה דיגיטלית</title>
+<style>
+:root{color-scheme:light;--ink:#16213a;--muted:#5a6478;--line:#cdd4e0;--bg:#e9edf3;--paper:#fff;--pen:#1c3fa8;--ok:#17694a;--bad:#a82a1c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:26px;line-height:1.25;margin:0 0 6px}
+h2{font-size:19px;margin:0 0 12px}
+p{margin:0 0 12px}
+.lead,.hint{color:var(--muted)}
+.hint{font-size:14px;margin:4px 0 0}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:22px 20px;margin:18px 0}
+label{display:block;font-weight:600;margin-bottom:14px}
+input[type=text],input[type=tel],textarea{display:block;width:100%;margin-top:5px;padding:11px 12px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #939db0;border-radius:5px}
+input[type=tel]{direction:ltr;text-align:right}
+textarea{min-height:240px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.check input{width:21px;height:21px;margin:3px 0 0;flex:none;accent-color:var(--pen)}
+.btn{display:block;width:100%;min-height:50px;padding:11px 16px;margin-top:10px;font:inherit;font-weight:700;text-align:center;text-decoration:none;border-radius:6px;border:1px solid var(--pen);background:var(--pen);color:#fff;cursor:pointer}
+.btn.alt{background:#fff;color:var(--pen)}
+.btn:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #7d9bf0;outline-offset:2px}
+.err{color:var(--bad);font-weight:600;margin-top:10px}
+.warn{border-right:4px solid #b7791f;background:#fdf6e6;padding:10px 14px;margin:14px 0}
+.doc{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.padwrap{position:relative;border:1px solid #939db0;border-radius:5px;background:#fff;height:190px;margin-top:5px}
+.padwrap::after{content:"";position:absolute;inset:auto 22px 44px;border-top:1px dashed #a9b2c3;pointer-events:none}
+#pad{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.padhead{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.link{background:none;border:0;padding:8px;font:inherit;color:var(--pen);text-decoration:underline;cursor:pointer}
+.code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{border-top:1px solid var(--line);padding:10px 0}
+.bar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:6px;margin:14px 0 0}
+.tabs button{flex:1;min-height:46px;font:inherit;font-weight:700;color:var(--pen);background:transparent;border:0;border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:var(--pen)}
+select,input[type=email],input[type=password]{display:block;width:100%;margin-top:5px;padding:11px 12px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1px solid #939db0;border-radius:5px}
+input[type=email],input[type=password]{direction:ltr;text-align:right}
+fieldset{border:1px solid var(--line);border-radius:5px;margin:0 0 14px;padding:12px 14px 0}
+legend{font-weight:700;padding:0 6px}
+.state{font-weight:700;white-space:nowrap}.s-done{color:var(--ok)}.s-declined,.s-expired,.s-cancelled{color:var(--bad)}.s-open,.s-building{color:#8a5a00}
+.person{border-top:1px solid var(--line);padding:10px 0 4px}
+.acts{display:flex;flex-wrap:wrap;gap:0 6px;margin-right:-8px}
+.log{font-size:14px;overflow-wrap:anywhere;padding-right:20px}
+#toast{position:fixed;inset:auto 16px 20px;max-width:460px;margin:auto;background:var(--ink);color:#fff;padding:12px 16px;border-radius:6px;text-align:center}
+#code{letter-spacing:.35em;text-align:center;font-size:24px}
+</style>
+</head>
+<body>
+<main>
+<section id="loading"><p class="lead" role="status">טוען...</p></section>
+
+<section id="setup" hidden><div class="sheet"><h1>צריך לחבר את השרת</h1>
+<p>פתח את index.html בעורך טקסט, מצא את השורה שמתחילה ב-<span class="code">const SERVER</span> והדבק בין הגרשיים את כתובת ה-Web app מ-Google Apps Script.</p></div></section>
+
+<section id="login" hidden><form class="sheet" id="loginForm"><h1>כניסה לניהול</h1>
+<label>מפתח ניהול<input type="password" id="key" autocomplete="current-password"></label>
+<p class="hint">המפתח הופיע ביומן הריצה של setup. הוא נשמר רק בדפדפן הזה.</p>
+<button class="btn">כניסה</button><p class="err" id="loginErr" role="alert" hidden></p></form></section>
+
+<section id="admin" hidden>
+  <div class="bar"><h1>החתימות שלי</h1><div><button class="link" id="refresh" type="button">רענון</button><button class="link" id="logout" type="button">יציאה</button></div></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabList" aria-selected="true">מסמכים</button><button role="tab" id="tabNew" aria-selected="false">מסמך חדש</button></div>
+  <div id="paneList"><div id="docs"></div><p><a href="#verify">בדיקת מקוריות של PDF חתום</a></p></div>
+  <form id="form" class="sheet" novalidate hidden>
+    <div id="tplRow" hidden><label>התחלה מתבנית<select id="tpl"></select></label><button class="link" type="button" id="tplDel" hidden>מחיקת התבנית</button></div>
+    <label>כותרת המסמך<input type="text" id="title" maxlength="120"></label>
+    <label>תוכן המסמך<textarea id="body" maxlength="20000"></textarea></label>
+    <button class="link" type="button" id="tplSave">שמירה כתבנית</button>
+    <label>השם שלך<input type="text" id="from" maxlength="80" autocomplete="name"></label>
+    <div id="signers"></div>
+    <button class="btn alt" type="button" id="addSigner" style="margin:0 0 16px">הוספת חותם</button>
+    <label class="check"><input type="checkbox" id="otp"><span>אימות בקוד שנשלח למייל של החותם. המסמך נחשף רק אחרי הזנת הקוד.</span></label>
+    <label class="check"><input type="checkbox" id="askId"><span>לבקש מספר תעודת זהות</span></label>
+    <label>תוקף הקישור<select id="days"><option value="7">7 ימים</option><option value="30" selected>30 ימים</option><option value="90">90 ימים</option><option value="0">ללא הגבלה</option></select></label>
+    <button class="btn" id="createBtn">יצירת המסמך</button>
+    <p class="err" id="createErr" role="alert" hidden></p>
+  </form>
+</section>
+
+<section id="codeView" hidden><form class="sheet" id="codeForm"><h1>אימות זהות</h1>
+<p id="codeInfo"></p><button class="btn" type="button" id="sendCode">שליחת קוד</button>
+<div id="codeRow" hidden><label style="margin-top:16px">הקוד שקיבלת<input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><button class="btn">אישור</button></div>
+<p class="err" id="codeErr" role="alert" hidden></p></form></section>
+
+<section id="sign" hidden>
+  <p class="lead" id="signFrom"></p>
+  <article class="sheet"><h1 id="docTitle" dir="auto"></h1><div class="doc" id="docBody"></div></article>
+  <p class="hint" id="others"></p>
+  <form id="signForm" class="sheet" novalidate>
+    <h2>חתימה</h2>
+    <label>שם מלא<input type="text" id="signer" maxlength="80" autocomplete="name"></label>
+    <label id="idRow" hidden>תעודת זהות<input type="tel" id="signerId" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+    <div class="padhead"><span id="padLabel">חתום כאן עם האצבע</span><button class="link" type="button" id="clearPad">ניקוי</button></div>
+    <div class="padwrap"><canvas id="pad" aria-labelledby="padLabel"></canvas></div>
+    <label class="check" style="margin-top:16px"><input type="checkbox" id="agree"><span>קראתי את המסמך ואני מסכים/ה לתוכנו. החתימה כאן מחייבת אותי כמו חתימה על נייר.</span></label>
+    <p class="hint">מועד הפתיחה, מועד החתימה וסוג המכשיר נשמרים ביומן המסמך.</p>
+    <button class="btn" id="signBtn">חתימה על המסמך</button>
+    <p class="err" id="signErr" role="alert" hidden></p>
+    <button class="link" type="button" id="decline">אני לא רוצה לחתום</button>
+  </form>
+</section>
+
+<section id="message" hidden><div class="sheet"><h1 id="msgTitle"></h1><p id="msgText"></p>
+<button class="btn" type="button" id="getPdf" hidden>הורדת המסמך החתום</button></div></section>
+
+<section id="verify" hidden><div class="sheet"><h1>בדיקת מקוריות</h1>
+<p>בחר PDF חתום. הבדיקה מגלה אם הקובץ השתנה מאז החתימה, אפילו בתו אחד. הקובץ עצמו לא נשלח לשום מקום.</p>
+<label>קובץ PDF<input type="file" id="vfile" accept="application/pdf" style="display:block;margin-top:8px;font:inherit;max-width:100%"></label>
+<div id="vresult" role="status"></div></div></section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+/* >>> Paste your Google Apps Script web app URL here (ends with /exec) <<< */
+const SERVER = '';
+
+const $ = id => document.getElementById(id);
+const VIEWS = ['loading','setup','login','admin','codeView','sign','message','verify'];
+const show = id => { VIEWS.forEach(s => $(s).hidden = s !== id); scrollTo(0,0); };
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch {} }
+};
+let adminKey = store.get('signKey');
+async function api(action, data = {}){
+  let r;
+  try { r = await (await fetch(SERVER, { method:'POST', body:JSON.stringify({ action, ...data }) })).json(); }
+  catch { throw Error('אין חיבור לשרת. בדוק את האינטרנט ונסה שוב.'); }
+  if (!r.ok) { const e = Error(r.error); e.code = r.code; throw e; }
+  return r.data;
+}
+const admin = (action, data) => api(action, { ...data, key:adminKey });
+function fail(id, msg, focus){ $(id).textContent = msg; $(id).hidden = !msg; if (focus) $(focus).focus(); }
+let toastTimer;
+function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 3500); }
+async function busy(btn, label, fn){
+  const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { return await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+}
+function el(tag, props = {}, ...kids){ const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
+function phone(v){
+  let d = v.replace(/\D/g,'');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('9720')) d = '972' + d.slice(4);
+  if (d.startsWith('0')) d = '972' + d.slice(1);
+  return d;
+}
+
+/* ---------- Dashboard ---------- */
+const STATE = { open:'ממתין לחתימה', building:'צריך להפיק PDF', done:'נחתם', declined:'סורב', cancelled:'בוטל', expired:'פג תוקף' };
+let docs = [], templates = [];
+function link(text, onclick){ return el('button', { type:'button', className:'link', textContent:text, onclick }); }
+function anchor(text, href){ return el('a', { className:'link', textContent:text, href, target:'_blank', rel:'noopener' }); }
+function card(d){
+  const box = el('article', { className:'sheet' },
+    el('div', { className:'bar' }, el('h2', { textContent:d.title, dir:'auto' }), el('span', { className:'state s-' + d.state, textContent:STATE[d.state] })),
+    el('p', { className:'hint', textContent:'נוצר ' + d.created + (d.expires && d.state === 'open' ? ', בתוקף עד ' + d.expires : '') }));
+  for (const s of d.signers){
+    const st = s.signedAt ? 'חתם/ה ' + s.signedAt : s.declined ? 'סירב/ה' : s.viewed ? 'פתח/ה, עוד לא חתם/ה' : 'עוד לא פתח/ה';
+    const row = el('div', { className:'person' }, el('strong', { textContent:s.name }), ' - ' + st);
+    if (d.state === 'open' && !s.signedAt){
+      const text = `שלום ${s.name}, ${s.viewed ? 'תזכורת: מחכה לך מסמך' : 'מצורף מסמך'} לחתימה מאת ${d.from}: ${d.title}.\nאפשר לקרוא ולחתום ישירות מהטלפון:\n${s.link}`;
+      const acts = el('div', { className:'acts' });
+      if (s.tel) acts.append(anchor(s.viewed ? 'תזכורת בוואטסאפ' : 'שליחה בוואטסאפ', `https://wa.me/${s.tel}?text=${encodeURIComponent(text)}`),
+        el('a', { className:'link', textContent:'SMS', href:`sms:+${s.tel}?&body=${encodeURIComponent(text)}` }));
+      acts.append(link('העתקת קישור', async () => { try { await navigator.clipboard.writeText(s.link); toast('הקישור הועתק'); } catch { prompt('העתק את הקישור:', s.link); } }));
+      row.append(acts);
+    }
+    box.append(row);
+  }
+  const log = el('ol', { className:'log', hidden:true }), acts = el('div', { className:'acts' });
+  if (d.pdfUrl) acts.append(anchor('פתיחת ה-PDF', d.pdfUrl));
+  if (d.state === 'building') acts.append(link('הפקת PDF', e => act(e.target, () => admin('finish', { id:d.id }))));
+  acts.append(link('יומן פעולות', async e => {
+    if (!log.hidden) return void (log.hidden = true);
+    try { const h = await busy(e.target, 'טוען...', () => admin('history', { id:d.id }));
+      log.replaceChildren(...h.map(x => el('li', { textContent:`${x.time} - ${x.event}${x.detail ? ' - ' + x.detail : ''}` }))); log.hidden = false;
+    } catch (err) { toast(err.message); }
+  }));
+  if (d.state === 'open') acts.append(link('ביטול המסמך', e => confirm('לבטל את המסמך? הקישורים יפסיקו לעבוד.') && act(e.target, () => admin('cancel', { id:d.id }))));
+  box.append(el('div', { className:'person' }, acts, log));
+  return box;
+}
+async function act(btn, fn){
+  try { const n = await busy(btn, 'רגע...', fn); docs = docs.map(d => d.id === n.id ? n : d); drawDocs(); } catch (err) { toast(err.message); }
+}
+function drawDocs(){
+  $('docs').replaceChildren(...(docs.length ? docs.map(card) : [el('p', { className:'sheet', textContent:'עוד אין מסמכים. לחץ "מסמך חדש" כדי להתחיל.' })]));
+}
+function drawTemplates(){
+  $('tplRow').hidden = !templates.length; $('tplDel').hidden = true;
+  $('tpl').replaceChildren(el('option', { value:'', textContent:'בלי תבנית' }), ...templates.map((t,i) => el('option', { value:i, textContent:t.name })));
+}
+async function startAdmin(){
+  if (!adminKey) return show('login');
+  try { const r = await admin('list'); docs = r.docs; templates = r.templates; drawDocs(); drawTemplates(); show('admin'); }
+  catch (err) { if (err.code === 'key') { adminKey = ''; store.set('signKey',''); } show('login'); fail('loginErr', err.message); }
+}
+$('loginForm').onsubmit = e => { e.preventDefault(); fail('loginErr',''); adminKey = $('key').value.trim(); $('key').value = ''; store.set('signKey', adminKey); show('loading'); startAdmin(); };
+$('logout').onclick = () => { adminKey = ''; store.set('signKey',''); show('login'); };
+$('refresh').onclick = e => busy(e.target, 'טוען...', startAdmin);
+function tab(isNew){ $('form').hidden = !isNew; $('paneList').hidden = isNew; $('tabNew').setAttribute('aria-selected', isNew); $('tabList').setAttribute('aria-selected', !isNew); }
+$('tabList').onclick = () => tab(false); $('tabNew').onclick = () => tab(true);
+
+/* ---------- New document ---------- */
+function addSigner(){
+  const n = $('signers').children.length + 1;
+  const f = el('fieldset', {}, el('legend', { textContent:'חותם ' + n }),
+    el('label', {}, 'שם', el('input', { type:'text', name:'name', maxLength:80, autocomplete:'off' })),
+    el('div', { className:'two' }, el('label', {}, 'טלפון', el('input', { type:'tel', name:'tel', placeholder:'050-0000000', autocomplete:'off' })),
+      el('label', {}, 'מייל (לא חובה)', el('input', { type:'email', name:'email', autocomplete:'off' }))));
+  if (n > 1) f.append(link('הסרה', () => { f.remove(); [...$('signers').children].forEach((x,i) => x.firstChild.textContent = 'חותם ' + (i+1)); }));
+  $('signers').append(f);
+}
+addSigner(); $('addSigner').onclick = addSigner; $('from').value = store.get('signFrom');
+$('tpl').onchange = () => { const t = templates[$('tpl').value]; $('tplDel').hidden = !t; if (t) { $('title').value = t.title; $('body').value = t.body; } };
+$('tplSave').onclick = async e => {
+  const name = prompt('שם לתבנית:', $('title').value); if (!name) return;
+  const t = { name:name.trim(), title:$('title').value, body:$('body').value };
+  try { await busy(e.target, 'שומר...', () => admin('saveTemplate', t)); templates = [...templates.filter(x => x.name !== t.name), t]; drawTemplates(); toast('התבנית נשמרה'); } catch (err) { toast(err.message); }
+};
+$('tplDel').onclick = async e => {
+  const t = templates[$('tpl').value]; if (!t || !confirm(`למחוק את התבנית "${t.name}"?`)) return;
+  try { await busy(e.target, 'מוחק...', () => admin('deleteTemplate', { name:t.name })); templates = templates.filter(x => x !== t); drawTemplates(); } catch (err) { toast(err.message); }
+};
+$('form').onsubmit = async e => {
+  e.preventDefault(); fail('createErr','');
+  const signers = [...$('signers').children].map(f => ({ name:f.querySelector('[name=name]').value.trim(), tel:phone(f.querySelector('[name=tel]').value), email:f.querySelector('[name=email]').value.trim() }));
+  if (signers.some(s => !s.tel && !s.email)) return fail('createErr','לכל חותם צריך טלפון או מייל');
+  try {
+    const d = await busy($('createBtn'), 'יוצר...', () => admin('create', { title:$('title').value, body:$('body').value, from:$('from').value, signers,
+      otp:$('otp').checked, askId:$('askId').checked, days:$('days').value, site:location.href.split('#')[0] }));
+    store.set('signFrom', $('from').value.trim());
+    docs = [d, ...docs]; drawDocs(); $('title').value = $('body').value = ''; $('signers').replaceChildren(); addSigner(); tab(false); scrollTo(0,0);
+    toast('המסמך מוכן. עכשיו שלח את הקישור לחותמים.');
+  } catch (err) { fail('createErr', err.message); }
+};
+
+/* ---------- Signature pad ---------- */
+const pad = $('pad'); let strokes = [], live = null;
+function paint(ctx, scale){
+  ctx.lineWidth = 2.6*scale; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = '#14307f';
+  for (const s of strokes){
+    ctx.beginPath();
+    if (s.length === 1){ ctx.arc(s[0][0]*scale, s[0][1]*scale, 1.6*scale, 0, 7); ctx.fill(); continue; }
+    ctx.moveTo(s[0][0]*scale, s[0][1]*scale);
+    for (let i=1;i<s.length-1;i++) ctx.quadraticCurveTo(s[i][0]*scale, s[i][1]*scale, (s[i][0]+s[i+1][0])/2*scale, (s[i][1]+s[i+1][1])/2*scale);
+    const l = s[s.length-1]; ctx.lineTo(l[0]*scale, l[1]*scale); ctx.stroke();
+  }
+}
+function redraw(){
+  const r = pad.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  pad.width = r.width*d; pad.height = r.height*d;
+  paint(pad.getContext('2d'), d);
+}
+const at = e => { const r = pad.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+pad.onpointerdown = e => { if (live) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} live = { id:e.pointerId, s:[at(e)] }; strokes.push(live.s); redraw(); };
+pad.onpointermove = e => { if (live && live.id === e.pointerId){ live.s.push(at(e)); redraw(); } };
+pad.onpointerup = pad.onpointercancel = e => { if (live && live.id === e.pointerId) live = null; };
+$('clearPad').onclick = () => { strokes = []; redraw(); };
+window.addEventListener('resize', () => { if (!$('sign').hidden) redraw(); });
+const inkLength = () => strokes.reduce((t,s) => { for (let i=1;i<s.length;i++) t += Math.hypot(s[i][0]-s[i-1][0], s[i][1]-s[i-1][1]); return t; }, 0);
+function signatureImage(){
+  const p = strokes.flat(), xs = p.map(a=>a[0]), ys = p.map(a=>a[1]), m = 6, k = 3;
+  const x0 = Math.min(...xs)-m, y0 = Math.min(...ys)-m;
+  const c = document.createElement('canvas');
+  c.width = (Math.max(...xs)-x0+m)*k; c.height = (Math.max(...ys)-y0+m)*k;
+  const ctx = c.getContext('2d'); ctx.translate(-x0*k, -y0*k); paint(ctx, k); return c;
+}
+
+
+/* ---------- Signer ---------- */
+let token = '', session = '';
+const me = data => ({ token, session, ua:navigator.userAgent, ...data });
+function message(title, text, pdf){ $('msgTitle').textContent = title; $('msgText').textContent = text; $('getPdf').hidden = !pdf; show('message'); }
+async function startSign(){
+  let d;
+  try { d = await api('open', me()); } catch (err) { return message('לא הצלחנו לפתוח את המסמך', err.message); }
+  document.title = d.title;
+  if (d.state === 'cancelled') return message('המסמך בוטל', `${d.from} ביטל/ה את הבקשה לחתימה.`);
+  if (d.state === 'expired') return message('תוקף הקישור פג', `בקש מ${d.from} לשלוח קישור חדש.`);
+  if (d.state === 'declined') return message('המסמך נסגר', 'אחד החותמים סירב לחתום.');
+  if (d.needCode){
+    $('codeInfo').textContent = `${d.from} שלח/ה לך את המסמך "${d.title}". כדי לפתוח אותו נשלח קוד אל ${d.email}.`;
+    return show('codeView');
+  }
+  if (d.state === 'done') return message('המסמך נחתם', 'כל הצדדים חתמו.', true);
+  if (d.signed) return message('החתימה שלך נשמרה', 'המסמך יהיה זמין כאן כשיהיה מוכן.');
+  $('signFrom').textContent = `${d.from} שלח/ה לך מסמך לחתימה. קרא אותו עד הסוף וחתום למטה.`;
+  $('docTitle').textContent = d.title; $('docBody').textContent = d.body;
+  $('others').textContent = d.others.length ? 'חותמים נוספים: ' + d.others.map(o => o.name + (o.signed ? ' (חתם/ה)' : '')).join(', ') : '';
+  $('signer').value = d.name; $('idRow').hidden = !d.askId;
+  show('sign'); strokes = []; redraw();
+}
+$('sendCode').onclick = async () => {
+  fail('codeErr','');
+  try { await busy($('sendCode'), 'שולח...', () => api('sendCode', me())); $('codeRow').hidden = false; $('sendCode').textContent = 'שליחת קוד חדש'; $('sendCode').className = 'btn alt'; $('code').focus(); }
+  catch (err) { fail('codeErr', err.message); }
+};
+$('codeForm').onsubmit = async e => {
+  e.preventDefault(); fail('codeErr',''); if ($('codeRow').hidden) return;
+  try { session = await api('checkCode', me({ code:$('code').value.trim() })); try { sessionStorage.setItem('s' + token, session); } catch {} show('loading'); startSign(); }
+  catch (err) { fail('codeErr', err.message, 'code'); }
+};
+$('signForm').onsubmit = async e => {
+  e.preventDefault(); fail('signErr','');
+  const name = $('signer').value.trim(), idNum = $('signerId').value.trim();
+  if (!name) return fail('signErr','חסר שם מלא','signer');
+  if (!$('idRow').hidden && !/^\d{5,9}$/.test(idNum)) return fail('signErr','מספר תעודת הזהות לא תקין','signerId');
+  if (inkLength() < 40) return fail('signErr','חסרה חתימה בתוך המסגרת');
+  if (!$('agree').checked) return fail('signErr','צריך לאשר שקראת את המסמך','agree');
+  try {
+    const r = await busy($('signBtn'), 'שומר את החתימה...', () => api('sign', me({ name, idNum, agree:true, image:signatureImage().toDataURL('image/png') })));
+    r.complete ? message('המסמך נחתם', 'החתימה נשמרה והמסמך נשלח לשולח. אין צורך לעשות דבר נוסף.', true)
+               : message('החתימה שלך נשמרה', 'המסמך החתום יהיה זמין בקישור הזה כשיהיה מוכן.');
+  } catch (err) { fail('signErr', err.message); }
+};
+$('decline').onclick = async () => {
+  const reason = prompt('לסרב לחתום? הסירוב סוגר את המסמך לכולם. אפשר לכתוב סיבה:'); if (reason === null) return;
+  try { await busy($('decline'), 'שולח...', () => api('decline', me({ reason }))); message('הסירוב נשלח', 'השולח יקבל על כך הודעה.'); } catch (err) { fail('signErr', err.message); }
+};
+$('getPdf').onclick = async () => {
+  try {
+    const p = await busy($('getPdf'), 'מוריד...', () => api('pdf', me()));
+    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(p.data), c => c.charCodeAt(0))], { type:'application/pdf' }));
+    el('a', { href:url, download:p.name }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) { toast(err.message); }
+};
+
+/* ---------- Verify ---------- */
+$('vfile').onchange = async () => {
+  const f = $('vfile').files[0]; if (!f) return;
+  $('vresult').textContent = 'בודק...';
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].map(b => b.toString(16).padStart(2,'0')).join('');
+    const r = await api('verify', { hash:h });
+    $('vresult').replaceChildren(...(r.match
+      ? [el('p', { className:'state s-done', textContent:'הקובץ מקורי ולא השתנה' }), el('p', { textContent:r.title }), ...r.signers.map(s => el('p', { textContent:`${s.name}, ${s.at}` }))]
+      : [el('p', { className:'err', textContent:'הקובץ לא תואם לשום מסמך חתום. ייתכן שהוא שונה, או שלא נוצר כאן.' })]));
+  } catch (err) { $('vresult').textContent = err.message; }
+};
+
+function route(){
+  if (!SERVER) return show('setup');
+  const h = location.hash.slice(1);
+  if (h === 'verify') return show('verify');
+  show('loading');
+  if (h.startsWith('s=')) { token = h.slice(2); try { session = sessionStorage.getItem('s' + token) || ''; } catch {} return startSign(); }
+  startAdmin();
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

@@ -69,10 +69,15 @@ legend{font-weight:700;padding:0 6px}
 .tools{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
 .tools.two{grid-template-columns:1fr 1fr}
 .tools label{margin:0}
+.crumbs{display:flex;flex-wrap:wrap;gap:2px 8px;margin:-10px 0 14px;font-size:16px}
+.crumbs a,.crumbs span{padding:8px 0}
+.crumbs a{color:var(--pen)}
+.crumbs>*+*::before{content:"‹";display:inline-block;margin-left:8px;color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
+<nav class="crumbs" id="crumbs" aria-label="ניווט" hidden></nav>
 <section id="loading"><p class="lead" role="status">טוען...</p></section>
 
 <section id="setup" hidden><div class="sheet"><h1>צריך לחבר את השרת</h1>
@@ -151,7 +156,25 @@ const SERVER = 'https://script.google.com/macros/s/AKfycbyOHx8v359326g328JRmB2kD
 
 const $ = id => document.getElementById(id);
 const VIEWS = ['loading','setup','login','admin','codeView','sign','message','verify'];
-const show = id => { VIEWS.forEach(s => $(s).hidden = s !== id); scrollTo(0,0); };
+/* Path at the top of the page. Each step: [text, address or function]; the last one is where you are now.
+   For a new level between the home page and this tool, add it to ROOT, for example ['ביטוח', '/insurance/'] */
+const ROOT = [['כל הכלים', '/']];
+function crumbs(...steps){
+  $('crumbs').hidden = !steps.length;
+  $('crumbs').replaceChildren(...[...ROOT, ...steps].map(([text, to], i, all) => {
+    if (i === all.length - 1) { const s = document.createElement('span'); s.textContent = text; s.setAttribute('aria-current', 'page'); return s; }
+    const a = document.createElement('a'); a.textContent = text; a.href = typeof to === 'string' ? to : '#';
+    if (typeof to === 'function') a.onclick = e => { e.preventDefault(); to(); };
+    return a;
+  }));
+}
+const TOOL = 'חתימה דיגיטלית';
+const show = id => {
+  VIEWS.forEach(s => $(s).hidden = s !== id); scrollTo(0,0);
+  if (id === 'verify') crumbs([TOOL, '#'], ['בדיקת מקוריות']);
+  else if (id === 'login' || id === 'admin' || id === 'setup') crumbs([TOOL]);
+  else crumbs(); // people who only came to sign do not see the menu
+};
 const store = {
   get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } },
   set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); } catch {} }
@@ -519,6 +542,7 @@ function route(){
   startAdmin();
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('beforeunload', e => { if (!$('admin').hidden && (mode === 'pdf' && source || mode === 'text' && $('body').value.trim())) e.preventDefault(); });
 route();
 </script>
 </body>
